@@ -484,14 +484,14 @@ function POS() {
             </div>
 
             <div className="border-t border-gray-100 p-4">
-              <p className="text-xs text-gray-400">Inderani Sweets · POS</p>
+              <p className="text-xs text-gray-400">Inderani · POS</p>
             </div>
           </nav>
         </div>
       )}
 
       {/* MAIN BILLING AREA */}
-      <main className="flex min-h-0 flex-1 overflow-hidden">
+      <main className="flex h-[calc(100dvh-64px)] min-h-0 w-full overflow-hidden">
         {/* LEFT: PRODUCT BROWSING */}
         <section className="flex min-w-0 flex-1 flex-col">
           {/* PRODUCT SEARCH */}
@@ -510,6 +510,7 @@ function POS() {
               />
             </div>
           </div>
+
           {/* CATEGORY BAR */}
           <div className="shrink-0 border-b border-amber-100 bg-white px-3 py-3 sm:px-4">
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -563,7 +564,7 @@ function POS() {
         </section>
 
         {/* RIGHT: FIXED-WIDTH BILL PANEL */}
-        <aside className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l border-amber-100 bg-white lg:w-[360px] 2xl:w-[400px]">
+        <aside className="flex h-full min-h-0 w-[320px] shrink-0 flex-col overflow-hidden border-l border-amber-100 bg-white lg:w-[360px] 2xl:w-[400px]">
           <Cart
             cart={cart}
             subtotal={subtotal}
@@ -614,6 +615,11 @@ function POS() {
           onPrintTokenAndBill={() => handlePrintSale("TOKEN_AND_BILL")}
           onPrintBill={() => handlePrintSale("BILL_ONLY")}
           onPrintToken={() => handlePrintSale("TOKEN_ONLY")}
+          onFinishWithoutPrinting={() => {
+            setCompletedSale(null);
+            setDiscount(null);
+            setCart([]);
+          }}
           onNewBill={() => {
             setCompletedSale(null);
             setDiscount(null);
