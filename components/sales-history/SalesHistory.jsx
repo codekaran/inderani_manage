@@ -12,7 +12,7 @@ function SalesHistory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedSale, setSelectedSale] = useState(null);
-const [loadingDetails, setLoadingDetails] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
@@ -37,25 +37,19 @@ const [loadingDetails, setLoadingDetails] = useState(false);
         params.append("search", search.trim());
       }
 
-      const response = await fetch(
-        `${API_URL}/api/sales?${params.toString()}`
-      );
+      const response = await fetch(`${API_URL}/api/sales?${params.toString()}`);
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || "Failed to load sales."
-        );
+        throw new Error(data.message || "Failed to load sales.");
       }
 
       setSales(data.sales || []);
     } catch (error) {
       console.error("Sales history error:", error);
 
-      setError(
-        error.message || "Failed to load sales."
-      );
+      setError(error.message || "Failed to load sales.");
     } finally {
       setLoading(false);
     }
@@ -65,43 +59,35 @@ const [loadingDetails, setLoadingDetails] = useState(false);
     fetchSales();
   }, [selectedDate]);
 
-const handleSaleClick = async (saleId) => {
-  try {
-    setLoadingDetails(true);
-    setSelectedSale(null);
+  const handleSaleClick = async (saleId) => {
+    try {
+      setLoadingDetails(true);
+      setSelectedSale(null);
 
-    const response = await fetch(
-      `${API_URL}/api/sales/${saleId}`
-    );
+      const response = await fetch(`${API_URL}/api/sales/${saleId}`);
 
-    const data = await response.json();
+      const data = await response.json();
 
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.message || "Failed to load bill details."
-      );
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to load bill details.");
+      }
+
+      setSelectedSale(data.sale);
+    } catch (error) {
+      console.error("Bill details error:", error);
+
+      alert(error.message || "Failed to load bill details.");
+    } finally {
+      setLoadingDetails(false);
     }
-
-    setSelectedSale(data.sale);
-  } catch (error) {
-    console.error("Bill details error:", error);
-
-    alert(
-      error.message || "Failed to load bill details."
-    );
-  } finally {
-    setLoadingDetails(false);
-  }
-};
+  };
 
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Sales History
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900">Sales History</h1>
 
           <p className="text-sm text-gray-500">
             View completed sales and bills
@@ -125,28 +111,21 @@ const handleSaleClick = async (saleId) => {
       {/* Sales Table */}
       <div className="overflow-hidden rounded-xl bg-white shadow-sm">
         {loading ? (
-          <div className="p-10 text-center text-gray-500">
-            Loading sales...
-          </div>
+          <div className="p-10 text-center text-gray-500">Loading sales...</div>
         ) : error ? (
-          <div className="p-10 text-center text-red-600">
-            {error}
-          </div>
+          <div className="p-10 text-center text-red-600">{error}</div>
         ) : (
-          <SalesTable
-            sales={sales}
-            onSaleClick={handleSaleClick}
-          />
+          <SalesTable sales={sales} onSaleClick={handleSaleClick} />
         )}
       </div>
       <SaleDetailsPopup
-  sale={selectedSale}
-  loading={loadingDetails}
-  onClose={() => {
-    setSelectedSale(null);
-    setLoadingDetails(false);
-  }}
-/>
+        sale={selectedSale}
+        loading={loadingDetails}
+        onClose={() => {
+          setSelectedSale(null);
+          setLoadingDetails(false);
+        }}
+      />
     </div>
   );
 }

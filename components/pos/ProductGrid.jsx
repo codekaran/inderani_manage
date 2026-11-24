@@ -1,11 +1,9 @@
-
 import { useState } from "react";
 
 const API_URL = "http://localhost:3000";
 
 function getImageUrl(product) {
-  const image =
-    product.image_url || product.image || product.image_path || "";
+  const image = product.image_url || product.image || product.image_path || "";
 
   if (!image) return "";
   return image.startsWith("http") ? image : `${API_URL}${image}`;
@@ -35,9 +33,7 @@ function ProductGrid({ products, loading, onProductClick }) {
     return (
       <div className="rounded-2xl border border-dashed border-amber-200 bg-white p-10 text-center">
         <div className="text-4xl">🍬</div>
-        <p className="mt-3 font-semibold text-gray-800">
-          No products found
-        </p>
+        <p className="mt-3 font-semibold text-gray-800">No products found</p>
         <p className="mt-1 text-sm text-gray-500">
           Try another category or search term.
         </p>
@@ -89,9 +85,7 @@ function ProductCard({ product, onClick }) {
             <span className="text-4xl" aria-hidden="true">
               🍬
             </span>
-            <span className="text-xs text-gray-500">
-              Add product photo
-            </span>
+            <span className="text-xs text-gray-500">Add product photo</span>
           </div>
         )}
 

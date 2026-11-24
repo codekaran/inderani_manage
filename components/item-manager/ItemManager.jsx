@@ -77,9 +77,7 @@ function ItemManager() {
   // -----------------------------
   const handleEditProduct = async (product) => {
     try {
-      const response = await fetch(
-        `${API_URL}/api/products/${product.id}`
-      );
+      const response = await fetch(`${API_URL}/api/products/${product.id}`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch product");
@@ -159,22 +157,17 @@ function ItemManager() {
       .includes(search.toLowerCase());
 
     const matchesCategory =
-      selectedCategory === "All" ||
-      product.category_name === selectedCategory;
+      selectedCategory === "All" || product.category_name === selectedCategory;
 
     return matchesSearch && matchesCategory;
   });
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-6">
-
       {/* Header */}
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">
-            Item Manager
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-800">Item Manager</h1>
 
           <p className="text-sm text-gray-500">
             Manage products, prices and selling options
@@ -191,9 +184,7 @@ function ItemManager() {
 
       {/* Search + Category */}
       <div className="mb-6 rounded-xl bg-white p-4 shadow-sm">
-
         <div className="flex flex-col gap-3 md:flex-row">
-
           <input
             type="text"
             placeholder="Search products..."
@@ -210,15 +201,11 @@ function ItemManager() {
             <option value="All">All Categories</option>
 
             {categories.map((category) => (
-              <option
-                key={category.id}
-                value={category.name}
-              >
+              <option key={category.id} value={category.name}>
                 {category.name}
               </option>
             ))}
           </select>
-
         </div>
       </div>
 
@@ -229,48 +216,37 @@ function ItemManager() {
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="rounded-xl bg-white p-10 text-center shadow-sm">
-          <p className="text-gray-500">
-            No products found.
-          </p>
+          <p className="text-gray-500">No products found.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-
           {filteredProducts.map((product) => (
-
-            <div
-              key={product.id}
-              className="rounded-xl bg-white p-4 shadow-sm"
-            >
+            <div key={product.id} className="rounded-xl bg-white p-4 shadow-sm">
               {/* Product Image */}
               {product.image_url && (
-              <img
-                src={
-                  product.image_url.startsWith("http")
-                    ? product.image_url
-                    : `http://localhost:3000${product.image_url}`
-                }
-                alt={product.name}
-                loading="lazy"
-                className="mb-3 h-40 w-full rounded-lg bg-gray-100 object-cover"
-              />
-            )}
+                <img
+                  src={
+                    product.image_url.startsWith("http")
+                      ? product.image_url
+                      : `http://localhost:3000${product.image_url}`
+                  }
+                  alt={product.name}
+                  loading="lazy"
+                  className="mb-3 h-40 w-full rounded-lg bg-gray-100 object-cover"
+                />
+              )}
               {/* Product Name */}
               <div className="mb-3">
                 <h2 className="text-lg font-bold text-gray-800">
                   {product.name}
                 </h2>
 
-                <p className="text-sm text-gray-500">
-                  {product.category_name}
-                </p>
+                <p className="text-sm text-gray-500">{product.category_name}</p>
               </div>
 
               {/* Options */}
               <div className="mb-4 space-y-2">
-
                 {product.options?.map((option) => (
-
                   <div
                     key={option.id}
                     className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2"
@@ -289,40 +265,31 @@ function ItemManager() {
                       ₹{option.price}
                     </p>
                   </div>
-
                 ))}
-
               </div>
 
               {/* Modifiers */}
               {product.modifiers?.length > 0 && (
                 <div className="mb-4">
-
                   <p className="mb-2 text-xs font-semibold uppercase text-gray-400">
                     Modifiers
                   </p>
 
                   <div className="flex flex-wrap gap-2">
-
                     {product.modifiers.map((modifier) => (
-
                       <span
                         key={modifier.id}
                         className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
                       >
                         {modifier.name} +₹{modifier.price}
                       </span>
-
                     ))}
-
                   </div>
-
                 </div>
               )}
 
               {/* Buttons */}
               <div className="flex gap-2">
-
                 <button
                   onClick={() => handleEditProduct(product)}
                   className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
@@ -336,13 +303,9 @@ function ItemManager() {
                 >
                   Disable
                 </button>
-
               </div>
-
             </div>
-
           ))}
-
         </div>
       )}
 
@@ -358,11 +321,8 @@ function ItemManager() {
 
       {/* Disable Confirmation Modal */}
       {productToDisable && (
-
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-
             <h2 className="text-xl font-bold text-gray-800">
               Disable Product?
             </h2>
@@ -376,12 +336,11 @@ function ItemManager() {
             </p>
 
             <p className="mt-2 text-sm text-gray-500">
-              The product will no longer appear in the active product list.
-              Its database record will be preserved.
+              The product will no longer appear in the active product list. Its
+              database record will be preserved.
             </p>
 
             <div className="mt-6 flex justify-end gap-3">
-
               <button
                 onClick={() => setProductToDisable(null)}
                 disabled={disabling}
@@ -397,15 +356,10 @@ function ItemManager() {
               >
                 {disabling ? "Disabling..." : "Disable Product"}
               </button>
-
             </div>
-
           </div>
-
         </div>
-
       )}
-
     </div>
   );
 }

@@ -23,7 +23,7 @@ const TokenSystem = () => {
 
   const handleTokenSystem = async (event) => {
     event.preventDefault();
-    let receipt = { orderNumber: token, items: buyList, total: totalCost};
+    let receipt = { orderNumber: token, items: buyList, total: totalCost };
     let response = await fetch("http://localhost:3000/sales/printToken", {
       method: "POST",
       body: JSON.stringify(receipt),

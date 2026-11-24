@@ -21,8 +21,7 @@ export const printHistoricalSale = async (sale, type) => {
     payment: {
       method: payment.method || "",
       amount: payment.amount || sale.total_amount,
-      amount_received:
-        payment.amount_received ?? sale.total_amount,
+      amount_received: payment.amount_received ?? sale.total_amount,
       change_amount: payment.change_amount ?? 0,
     },
   };
