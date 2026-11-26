@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -6,6 +5,9 @@ const navigation = [
   { label: "POS Billing", path: "/", icon: "▦" },
   { label: "Orders", path: "/orders", icon: "▤" },
   { label: "Item Manager", path: "/items", icon: "▧" },
+  { label: "Workshop Issue", path: "/workshop-issue", icon: "⚖" },
+  { label: "Supplier Returns", path: "/supplier-returns", icon: "↩" },
+  { label: "Raw Material Manager", path: "/raw-materials", icon: "📦" },
   { label: "Sales History", path: "/sales-history", icon: "◷" },
 ];
 
@@ -14,8 +16,9 @@ function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const currentPage =
-    navigation.find((item) => item.path === location.pathname);
+  const currentPage = navigation.find(
+    (item) => item.path === location.pathname
+  );
 
   const pageTitle = currentPage?.label || "Dashboard";
 
@@ -26,14 +29,14 @@ function AppLayout() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#FFF8EE]">
-
       {/* SHARED HEADER */}
       <header className="relative z-30 flex min-h-[76px] shrink-0 items-center gap-3 border-b border-[#E8DCCB] bg-white px-4 shadow-sm sm:px-6">
-
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={
+            menuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           aria-expanded={menuOpen}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#E8DCCB] text-2xl text-[#8B1E1E] transition hover:bg-[#FFF8EE] active:scale-95"
         >
@@ -48,12 +51,10 @@ function AppLayout() {
             {pageTitle} · Management System
           </p>
         </div>
-
       </header>
 
       {/* DRAWER AND PAGE CONTENT */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-
         {menuOpen && (
           <div className="fixed inset-0 z-40">
             {/* Backdrop */}
@@ -103,9 +104,7 @@ function AppLayout() {
               </div>
 
               <div className="border-t border-gray-100 p-4">
-                <p className="text-xs text-gray-400">
-                  Inderani Sweets · POS
-                </p>
+                <p className="text-xs text-gray-400">Inderani Sweets · POS</p>
               </div>
             </nav>
           </div>
@@ -115,7 +114,6 @@ function AppLayout() {
         <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <Outlet />
         </main>
-
       </div>
     </div>
   );

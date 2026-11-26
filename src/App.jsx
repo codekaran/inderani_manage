@@ -1,4 +1,3 @@
-
 import "./App.css";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 
@@ -7,6 +6,9 @@ import ItemManager from "../components/item-manager/ItemManager";
 import POS from "../components/pos/POS";
 import SalesHistory from "../components/sales-history/SalesHistory";
 import AppLayout from "../components/layout/AppLayout";
+import WorkshopIssue from "../components/workshop/WorkshopIssue";
+import RawMaterialManager from "../components/raw-material/RawMaterialManager";
+import SupplierReturns from "../components/supplier-returns/SupplierReturns";
 
 function App() {
   return (
@@ -17,6 +19,9 @@ function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/items" element={<ItemManager />} />
           <Route path="/sales-history" element={<SalesHistory />} />
+          <Route path="/workshop-issue" element={<WorkshopIssue />} />
+          <Route path="/raw-materials" element={<RawMaterialManager />} />
+          <Route path="/supplier-returns" element={<SupplierReturns />} />
         </Route>
       </Routes>
     </Router>

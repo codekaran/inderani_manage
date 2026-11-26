@@ -1,4 +1,3 @@
-
 const navigation = [
   { label: "Dashboard", path: "/dashboard", icon: "⌂" },
   { label: "POS Billing", path: "/", icon: "▣" },
@@ -12,6 +11,7 @@ const navigation = [
   { label: "Suppliers", path: "/suppliers", icon: "⇄" },
   { label: "Reports", path: "/reports", icon: "▥" },
   { label: "Settings", path: "/settings", icon: "⚙" },
+  { label: "Supplier Returns", path: "/supplier-returns", icon: "↩" },
 ];
 
 export default navigation;
