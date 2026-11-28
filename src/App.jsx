@@ -9,6 +9,7 @@ import AppLayout from "../components/layout/AppLayout";
 import WorkshopIssue from "../components/workshop/WorkshopIssue";
 import RawMaterialManager from "../components/raw-material/RawMaterialManager";
 import SupplierReturns from "../components/supplier-returns/SupplierReturns";
+import Purchases from "../components/purchases/Purchases";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
           <Route path="/workshop-issue" element={<WorkshopIssue />} />
           <Route path="/raw-materials" element={<RawMaterialManager />} />
           <Route path="/supplier-returns" element={<SupplierReturns />} />
+          <Route path="/purchases" element={<Purchases />} />
         </Route>
       </Routes>
     </Router>

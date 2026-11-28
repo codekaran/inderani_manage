@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const API = "http://localhost:3000/api/purchases";
 
@@ -26,7 +26,15 @@ export default function SupplierReturns() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [historyError, setHistoryError] = useState("");
 
+  const [historyFrom, setHistoryFrom] = useState("");
+  const [historyTo, setHistoryTo] = useState("");
+  const [historySettlement, setHistorySettlement] = useState("ALL");
+
+  const [expandedReturnId, setExpandedReturnId] = useState(null);
   const fetchPurchases = async () => {
     try {
       setLoadingPurchases(true);
@@ -46,10 +54,43 @@ export default function SupplierReturns() {
       setLoadingPurchases(false);
     }
   };
+  const fetchHistory = async () => {
+    try {
+      setLoadingHistory(true);
+      setHistoryError("");
+
+      const params = new URLSearchParams();
+
+      if (historyFrom) params.append("from", historyFrom);
+      if (historyTo) params.append("to", historyTo);
+
+      if (historySettlement !== "ALL") {
+        params.append("settlement_type", historySettlement);
+      }
+
+      const response = await fetch(`${API}/returns?${params.toString()}`);
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load return history");
+      }
+
+      setHistory(data.returns || []);
+    } catch (err) {
+      setHistoryError(err.message || "Unable to load return history");
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
 
   useEffect(() => {
     fetchPurchases();
   }, []);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [historyFrom, historyTo, historySettlement]);
 
   const handlePurchaseChange = async (purchaseId) => {
     setSelectedPurchaseId(purchaseId);
@@ -176,6 +217,7 @@ export default function SupplierReturns() {
 
       await handlePurchaseChange(selectedPurchaseId);
       await fetchPurchases();
+      await fetchHistory();
     } catch (err) {
       setError(err.message || "Something went wrong");
     } finally {
@@ -459,6 +501,252 @@ export default function SupplierReturns() {
           </button>
         </div>
       </form>
+      {/* Supplier Return History */}
+      <div className="bg-white border rounded-xl p-4 md:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-800">
+              Supplier Return History
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              View previously recorded supplier returns
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchHistory}
+            disabled={loadingHistory}
+            className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            {loadingHistory ? "Loading..." : "Refresh History"}
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              From Date
+            </label>
+            <input
+              type="date"
+              value={historyFrom}
+              onChange={(e) => setHistoryFrom(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              To Date
+            </label>
+            <input
+              type="date"
+              value={historyTo}
+              onChange={(e) => setHistoryTo(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Settlement Status
+            </label>
+            <select
+              value={historySettlement}
+              onChange={(e) => setHistorySettlement(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2 bg-white"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="REFUND">Refund</option>
+              <option value="CREDIT_NOTE">Credit Note</option>
+              <option value="REPLACEMENT">Replacement</option>
+            </select>
+          </div>
+        </div>
+
+        {historyError && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+            {historyError}
+          </div>
+        )}
+
+        {/* History Table */}
+        {loadingHistory ? (
+          <p className="text-center py-8 text-gray-500">
+            Loading return history...
+          </p>
+        ) : history.length === 0 ? (
+          <p className="text-center py-8 text-gray-500">
+            No supplier returns found for the selected filters.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-gray-50 text-gray-600">
+                <tr>
+                  <th className="px-3 py-3">Return No.</th>
+                  <th className="px-3 py-3">Date</th>
+                  <th className="px-3 py-3">Supplier</th>
+                  <th className="px-3 py-3">Purchase</th>
+                  <th className="px-3 py-3">Items</th>
+                  <th className="px-3 py-3">Amount</th>
+                  <th className="px-3 py-3">Settlement</th>
+                  <th className="px-3 py-3">Details</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y">
+                {history.map((item) => {
+                  const isExpanded = expandedReturnId === item.id;
+
+                  const statusStyles = {
+                    PENDING: "bg-yellow-100 text-yellow-800",
+                    REFUND: "bg-green-100 text-green-800",
+                    CREDIT_NOTE: "bg-blue-100 text-blue-800",
+                    REPLACEMENT: "bg-purple-100 text-purple-800",
+                  };
+
+                  const statusLabels = {
+                    PENDING: "Pending",
+                    REFUND: "Refund",
+                    CREDIT_NOTE: "Credit Note",
+                    REPLACEMENT: "Replacement",
+                  };
+
+                  return (
+                    <React.Fragment key={item.id}>
+                      <tr className="hover:bg-gray-50">
+                        <td className="px-3 py-3 font-medium whitespace-nowrap">
+                          {item.return_no}
+                        </td>
+
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          {new Date(item.return_date).toLocaleDateString(
+                            "en-IN"
+                          )}
+                        </td>
+
+                        <td className="px-3 py-3">{item.supplier_name}</td>
+
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          {item.purchase_no}
+                        </td>
+
+                        <td className="px-3 py-3">{item.item_count}</td>
+
+                        <td className="px-3 py-3 font-semibold whitespace-nowrap">
+                          {formatCurrency(item.total_amount)}
+                        </td>
+
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              statusStyles[item.settlement_type] ||
+                              "bg-gray-100 text-gray-700"
+                            }`}
+                          >
+                            {statusLabels[item.settlement_type] ||
+                              item.settlement_type}
+                          </span>
+                        </td>
+
+                        <td className="px-3 py-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedReturnId(isExpanded ? null : item.id)
+                            }
+                            className="text-blue-600 hover:text-blue-800 font-medium"
+                          >
+                            {isExpanded ? "Hide" : "View"}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr>
+                          <td colSpan="8" className="px-3 py-4 bg-gray-50">
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                <p>
+                                  <span className="text-gray-500">Reason:</span>{" "}
+                                  <span className="font-medium">
+                                    {item.reason || "—"}
+                                  </span>
+                                </p>
+
+                                <p>
+                                  <span className="text-gray-500">
+                                    Reference No:
+                                  </span>{" "}
+                                  <span className="font-medium">
+                                    {item.reference_no || "—"}
+                                  </span>
+                                </p>
+
+                                {item.notes && (
+                                  <p className="sm:col-span-2">
+                                    <span className="text-gray-500">
+                                      Notes:
+                                    </span>{" "}
+                                    {item.notes}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                  <thead className="text-gray-500 border-b">
+                                    <tr>
+                                      <th className="py-2 text-left">Item</th>
+                                      <th className="py-2 text-left">
+                                        Quantity
+                                      </th>
+                                      <th className="py-2 text-left">Rate</th>
+                                      <th className="py-2 text-right">
+                                        Amount
+                                      </th>
+                                    </tr>
+                                  </thead>
+
+                                  <tbody className="divide-y">
+                                    {(item.items || []).map((returnItem) => (
+                                      <tr key={returnItem.id}>
+                                        <td className="py-2">
+                                          {returnItem.item_name}
+                                        </td>
+                                        <td className="py-2">
+                                          {returnItem.quantity}{" "}
+                                          {returnItem.unit}
+                                        </td>
+                                        <td className="py-2">
+                                          {formatCurrency(returnItem.rate)}
+                                        </td>
+                                        <td className="py-2 text-right font-medium">
+                                          {formatCurrency(
+                                            returnItem.line_total
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

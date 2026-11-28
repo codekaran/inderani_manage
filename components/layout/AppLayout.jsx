@@ -7,6 +7,7 @@ const navigation = [
   { label: "Item Manager", path: "/items", icon: "▧" },
   { label: "Workshop Issue", path: "/workshop-issue", icon: "⚖" },
   { label: "Supplier Returns", path: "/supplier-returns", icon: "↩" },
+  { label: "Purchases", path: "/purchases", icon: "🛒" },
   { label: "Raw Material Manager", path: "/raw-materials", icon: "📦" },
   { label: "Sales History", path: "/sales-history", icon: "◷" },
 ];
