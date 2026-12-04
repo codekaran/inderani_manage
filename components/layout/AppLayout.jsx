@@ -9,6 +9,7 @@ const navigation = [
   { label: "Supplier Returns", path: "/supplier-returns", icon: "↩" },
   { label: "Purchases", path: "/purchases", icon: "🛒" },
   { label: "Raw Material Manager", path: "/raw-materials", icon: "📦" },
+  { label: "Supplier Management", path: "/suppliers", icon: "🏢" },
   { label: "Sales History", path: "/sales-history", icon: "◷" },
 ];
 

@@ -64,6 +64,14 @@ export default function Purchases() {
   const [toDate, setToDate] = useState("");
   const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [newPaymentAmount, setNewPaymentAmount] = useState("");
+  const [newPaymentMethod, setNewPaymentMethod] = useState("CASH");
+  const [newPaymentDate, setNewPaymentDate] = useState(today());
+  const [newPaymentReference, setNewPaymentReference] = useState("");
+  const [newPaymentNotes, setNewPaymentNotes] = useState("");
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentSuccess, setPaymentSuccess] = useState("");
 
   const loadMeta = async () => {
     try {
@@ -381,6 +389,79 @@ export default function Purchases() {
       setHistoryError(err.message || "Unable to load purchase details");
     } finally {
       setLoadingDetails(false);
+    }
+  };
+
+  const handleAddPayment = async (e) => {
+    e.preventDefault();
+    setPaymentError("");
+    setPaymentSuccess("");
+
+    if (!selectedPurchase?.purchase) return;
+
+    const amount = Number(newPaymentAmount);
+    const purchase = selectedPurchase.purchase;
+    const balanceDue =
+      Number(purchase.total_amount) - Number(purchase.amount_paid);
+
+    if (!newPaymentDate) {
+      setPaymentError("Please select a payment date.");
+      return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError("Enter a valid payment amount.");
+      return;
+    }
+
+    if (amount > balanceDue) {
+      setPaymentError(
+        `Payment cannot exceed the pending balance of ${formatCurrency(
+          balanceDue
+        )}.`
+      );
+      return;
+    }
+
+    if (!meta.paymentMethods.includes(newPaymentMethod)) {
+      setPaymentError("Please select a valid payment method.");
+      return;
+    }
+
+    try {
+      setSavingPayment(true);
+
+      const response = await fetch(`${API}/${purchase.id}/payments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          payment_method: newPaymentMethod,
+          payment_date: newPaymentDate,
+          reference_no: newPaymentReference.trim() || null,
+          notes: newPaymentNotes.trim() || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to record payment.");
+      }
+
+      setPaymentSuccess("Payment recorded successfully.");
+      setNewPaymentAmount("");
+      setNewPaymentMethod("CASH");
+      setNewPaymentDate(today());
+      setNewPaymentReference("");
+      setNewPaymentNotes("");
+
+      await viewPurchase(purchase.id);
+      await loadPurchases();
+    } catch (err) {
+      setPaymentError(err.message || "Unable to record payment.");
+    } finally {
+      setSavingPayment(false);
     }
   };
 
@@ -776,6 +857,13 @@ export default function Purchases() {
               </strong>
             </p>
           </div>
+          <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">
+            {paymentAmount <= 0
+              ? "Payment Status: Pending — no payment recorded yet."
+              : balanceDue <= 0
+              ? "Payment Status: Paid — purchase amount settled."
+              : "Payment Status: Partially Paid — remaining amount is pending."}
+          </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
@@ -1002,44 +1090,162 @@ export default function Purchases() {
                 </table>
               </div>
 
-              <div>
-                <h3 className="mb-2 font-semibold text-gray-800">Payments</h3>
-                {selectedPurchase.payments.length === 0 ? (
-                  <p className="text-sm text-gray-500">
-                    No payments recorded yet.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-gray-50 text-gray-600">
-                        <tr>
-                          <th className="px-3 py-2">Date</th>
-                          <th className="px-3 py-2">Method</th>
-                          <th className="px-3 py-2">Reference</th>
-                          <th className="px-3 py-2">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {selectedPurchase.payments.map((payment) => (
-                          <tr key={payment.id}>
-                            <td className="px-3 py-2">
-                              {formatDate(payment.payment_date)}
-                            </td>
-                            <td className="px-3 py-2">
-                              {payment.payment_method}
-                            </td>
-                            <td className="px-3 py-2">
-                              {payment.reference_no || "—"}
-                            </td>
-                            <td className="px-3 py-2 font-medium">
-                              {formatCurrency(payment.amount)}
-                            </td>
-                          </tr>
+              <div className="space-y-4">
+                <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+                  <h3 className="font-semibold text-gray-800">
+                    Record New Payment
+                  </h3>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Pending Balance
+                      </label>
+                      <div className="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700">
+                        {formatCurrency(
+                          Number(selectedPurchase.purchase.total_amount) -
+                            Number(selectedPurchase.purchase.amount_paid)
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Payment Amount (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={newPaymentAmount}
+                        onChange={(e) => setNewPaymentAmount(e.target.value)}
+                        placeholder="Enter amount"
+                        className="w-full rounded-lg border px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Payment Date
+                      </label>
+                      <input
+                        type="date"
+                        value={newPaymentDate}
+                        onChange={(e) => setNewPaymentDate(e.target.value)}
+                        className="w-full rounded-lg border px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Payment Method
+                      </label>
+                      <select
+                        value={newPaymentMethod}
+                        onChange={(e) => setNewPaymentMethod(e.target.value)}
+                        className="w-full rounded-lg border bg-white px-3 py-2"
+                      >
+                        {meta.paymentMethods.map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
                         ))}
-                      </tbody>
-                    </table>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Reference (Optional)
+                      </label>
+                      <input
+                        value={newPaymentReference}
+                        onChange={(e) => setNewPaymentReference(e.target.value)}
+                        placeholder="Cheque / UPI reference"
+                        className="w-full rounded-lg border px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700">
+                        Notes (Optional)
+                      </label>
+                      <input
+                        value={newPaymentNotes}
+                        onChange={(e) => setNewPaymentNotes(e.target.value)}
+                        placeholder="Payment details"
+                        className="w-full rounded-lg border px-3 py-2"
+                      />
+                    </div>
                   </div>
-                )}
+
+                  {paymentError && (
+                    <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                      {paymentError}
+                    </p>
+                  )}
+
+                  {paymentSuccess && (
+                    <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+                      {paymentSuccess}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleAddPayment}
+                    disabled={
+                      savingPayment ||
+                      Number(selectedPurchase.purchase.amount_paid) >=
+                        Number(selectedPurchase.purchase.total_amount)
+                    }
+                    className="rounded-lg bg-[#8B1E1E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6f1717] disabled:opacity-50"
+                  >
+                    {savingPayment ? "Recording Payment..." : "Record Payment"}
+                  </button>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 font-semibold text-gray-800">
+                    Payment History
+                  </h3>
+
+                  {selectedPurchase.payments.length === 0 ? (
+                    <p className="text-sm text-gray-500">
+                      No payments recorded yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-gray-600">
+                          <tr>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Method</th>
+                            <th className="px-3 py-2">Reference</th>
+                            <th className="px-3 py-2">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                          {selectedPurchase.payments.map((payment) => (
+                            <tr key={payment.id}>
+                              <td className="px-3 py-2">
+                                {formatDate(payment.payment_date)}
+                              </td>
+                              <td className="px-3 py-2">
+                                {payment.payment_method}
+                              </td>
+                              <td className="px-3 py-2">
+                                {payment.reference_no || "—"}
+                              </td>
+                              <td className="px-3 py-2 font-medium">
+                                {formatCurrency(payment.amount)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
             </>
           )}

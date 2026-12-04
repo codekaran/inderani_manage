@@ -8,8 +8,9 @@ import SalesHistory from "../components/sales-history/SalesHistory";
 import AppLayout from "../components/layout/AppLayout";
 import WorkshopIssue from "../components/workshop/WorkshopIssue";
 import RawMaterialManager from "../components/raw-material/RawMaterialManager";
-import SupplierReturns from "../components/supplier-returns/SupplierReturns";
+import SupplierReturns from "../components/supplier-management/SupplierReturns";
 import Purchases from "../components/purchases/Purchases";
+import SupplierManager from "../components/supplier-management/SupplierManager";
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="/raw-materials" element={<RawMaterialManager />} />
           <Route path="/supplier-returns" element={<SupplierReturns />} />
           <Route path="/purchases" element={<Purchases />} />
+          <Route path="/suppliers" element={<SupplierManager />} />
         </Route>
       </Routes>
     </Router>
