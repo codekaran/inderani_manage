@@ -18,6 +18,8 @@ const emptyItem = () => ({
   quantity: "",
   unit: "",
   rate: "",
+  line_total: "",
+  pricing_mode: "RATE",
   notes: "",
 });
 
@@ -143,9 +145,39 @@ export default function Purchases() {
 
   const updateItem = (index, field, value) => {
     setItems((current) =>
-      current.map((item, i) =>
-        i === index ? { ...item, [field]: value } : item
-      )
+      current.map((item, i) => {
+        if (i !== index) return item;
+
+        const next = { ...item, [field]: value };
+
+        if (field === "rate") {
+          next.pricing_mode = "RATE";
+          next.line_total = "";
+        } else if (field === "line_total") {
+          next.pricing_mode = "TOTAL";
+          const quantity = Number(item.quantity);
+          const total = Number(value);
+          next.rate =
+            Number.isFinite(quantity) &&
+            quantity > 0 &&
+            value !== "" &&
+            Number.isFinite(total)
+              ? (total / quantity).toFixed(2)
+              : "";
+        } else if (field === "quantity" && item.pricing_mode === "TOTAL") {
+          const quantity = Number(value);
+          const total = Number(item.line_total);
+          next.rate =
+            Number.isFinite(quantity) &&
+            quantity > 0 &&
+            item.line_total !== "" &&
+            Number.isFinite(total)
+              ? (total / quantity).toFixed(2)
+              : "";
+        }
+
+        return next;
+      })
     );
   };
 
@@ -205,8 +237,18 @@ export default function Purchases() {
     );
   };
 
-  const lineTotal = (item) =>
-    Number(item.quantity || 0) * Number(item.rate || 0);
+  // Purchase line totals are rounded to the nearest whole rupee.
+  // Calculations are kept in paise to avoid floating-point currency drift.
+  const lineTotal = (item) => {
+    if (item.pricing_mode === "TOTAL" && item.line_total !== "") {
+      return Math.max(0, Math.round(Number(item.line_total)));
+    }
+
+    const quantity = Number(item.quantity || 0);
+    const ratePaise = Math.round(Number(item.rate || 0) * 100);
+    if (!Number.isFinite(quantity) || !Number.isFinite(ratePaise)) return 0;
+    return Math.max(0, Math.round((quantity * ratePaise) / 100));
+  };
 
   const inventoryTotal = useMemo(
     () =>
@@ -224,9 +266,11 @@ export default function Purchases() {
     [items]
   );
 
-  const grandTotal = inventoryTotal + expenseTotal;
-  const paymentAmount = Number(initialPayment || 0);
-  const balanceDue = grandTotal - paymentAmount;
+  const grandTotal = Math.round(inventoryTotal + expenseTotal);
+  const paymentAmountPaise = Math.round(Number(initialPayment || 0) * 100);
+  const grandTotalPaise = grandTotal * 100;
+  const paymentAmount = paymentAmountPaise / 100;
+  const balanceDue = (grandTotalPaise - paymentAmountPaise) / 100;
 
   const resetForm = () => {
     setPurchaseDate(today());
@@ -270,9 +314,24 @@ export default function Purchases() {
         return;
       }
 
-      if (!Number.isFinite(Number(item.rate)) || Number(item.rate) < 0) {
-        setError(`Enter a valid rate in row ${i + 1}.`);
-        return;
+      if (item.pricing_mode === "RATE") {
+        if (
+          item.rate === "" ||
+          !Number.isFinite(Number(item.rate)) ||
+          Number(item.rate) < 0
+        ) {
+          setError(`Enter a valid rate in row ${i + 1}.`);
+          return;
+        }
+      } else {
+        if (
+          item.line_total === "" ||
+          !Number.isFinite(Number(item.line_total)) ||
+          Number(item.line_total) <= 0
+        ) {
+          setError(`Enter a valid line total in row ${i + 1}.`);
+          return;
+        }
       }
 
       if (!item.unit.trim()) {
@@ -331,7 +390,9 @@ export default function Purchases() {
             : null,
         quantity: Number(item.quantity),
         unit: item.unit.trim(),
-        rate: Number(item.rate),
+        pricing_mode: item.pricing_mode,
+        rate: item.pricing_mode === "RATE" ? Number(item.rate) : undefined,
+        line_total: lineTotal(item),
         notes: item.notes.trim() || null,
       })),
       initial_payment:
@@ -746,15 +807,48 @@ export default function Purchases() {
                     placeholder="0.00"
                     className="w-full rounded-lg border px-3 py-2"
                   />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Enter rate to calculate total.
+                  </p>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Line Total
+                    Line Total (₹)
                   </label>
-                  <div className="rounded-lg border bg-white px-3 py-2 font-semibold text-gray-800">
-                    {formatCurrency(lineTotal(item))}
-                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={
+                      item.pricing_mode === "TOTAL"
+                        ? item.line_total
+                        : item.quantity && item.rate !== ""
+                        ? String(lineTotal(item))
+                        : ""
+                    }
+                    onChange={(e) =>
+                      updateItem(index, "line_total", e.target.value)
+                    }
+                    onBlur={() => {
+                      if (
+                        item.pricing_mode === "TOTAL" &&
+                        item.line_total !== "" &&
+                        Number.isFinite(Number(item.line_total))
+                      ) {
+                        updateItem(
+                          index,
+                          "line_total",
+                          String(Math.round(Number(item.line_total)))
+                        );
+                      }
+                    }}
+                    placeholder="Enter total"
+                    className="w-full rounded-lg border px-3 py-2 font-semibold"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Or enter total to calculate rate. Rounded to nearest ₹1.
+                  </p>
                 </div>
               </div>
 

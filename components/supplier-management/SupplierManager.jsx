@@ -20,6 +20,16 @@ export default function SupplierManager() {
   const [recentPurchases, setRecentPurchases] = useState([]);
   const [loadingPurchases, setLoadingPurchases] = useState(false);
   const [purchaseError, setPurchaseError] = useState("");
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentDate, setPaymentDate] = useState(
+    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
+  );
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentNotes, setPaymentNotes] = useState("");
+  const [savingSupplierPayment, setSavingSupplierPayment] = useState(false);
+  const [supplierPaymentError, setSupplierPaymentError] = useState("");
+  const [supplierPaymentMessage, setSupplierPaymentMessage] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -240,6 +250,72 @@ export default function SupplierManager() {
     }
   };
 
+  const handleSupplierPayment = async (e) => {
+    e.preventDefault();
+    if (!selectedSupplier) return;
+
+    const amount = Number(paymentAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setSupplierPaymentError(
+        "Enter a valid payment amount greater than zero."
+      );
+      return;
+    }
+    if (!paymentDate) {
+      setSupplierPaymentError("Select the payment date.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Record a supplier payment of ${formatAmount(amount)} for ${
+        selectedSupplier.name
+      }? The backend will allocate it to the oldest pending bills first. Any excess will be kept as supplier advance.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setSavingSupplierPayment(true);
+      setSupplierPaymentError("");
+      setSupplierPaymentMessage("");
+
+      const response = await fetch(
+        `${API}/suppliers/${selectedSupplier.id}/payments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount,
+            payment_date: paymentDate,
+            payment_method: paymentMethod,
+            reference_no: paymentReference.trim() || null,
+            notes: paymentNotes.trim() || null,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to record supplier payment.");
+      }
+
+      setSupplierPaymentMessage(
+        data.message || "Supplier payment recorded successfully."
+      );
+      setPaymentAmount("");
+      setPaymentReference("");
+      setPaymentNotes("");
+
+      await loadSuppliers();
+      await viewSupplierPurchases(selectedSupplier, "", "");
+    } catch (err) {
+      setSupplierPaymentError(
+        err.message || "Unable to record supplier payment."
+      );
+    } finally {
+      setSavingSupplierPayment(false);
+    }
+  };
+
   const toggleStatus = async (supplier) => {
     const currentlyActive = Number(supplier.active) === 1;
     const nextStatus = currentlyActive ? 0 : 1;
@@ -444,6 +520,146 @@ export default function SupplierManager() {
             >
               Close ✕
             </button>
+          </div>
+
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg bg-[#FFF8EE] p-4">
+              <p className="text-sm text-gray-500">Supplier Outstanding</p>
+              <p className="mt-1 text-xl font-bold text-red-700">
+                {formatAmount(
+                  getSupplierLedger(selectedSupplier.id)?.balance_due || 0
+                )}
+              </p>
+            </div>
+            <div className="rounded-lg bg-[#FFF8EE] p-4">
+              <p className="text-sm text-gray-500">Available Advance</p>
+              <p className="mt-1 text-xl font-bold text-blue-700">
+                {formatAmount(
+                  getSupplierLedger(selectedSupplier.id)?.available_advance || 0
+                )}
+              </p>
+            </div>
+            <div className="rounded-lg bg-[#FFF8EE] p-4">
+              <p className="text-sm text-gray-500">Bills Loaded</p>
+              <p className="mt-1 text-xl font-bold text-gray-800">
+                {recentPurchases.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-5 rounded-lg border border-gray-200 p-4">
+            <h3 className="mb-3 text-base font-bold text-gray-800">
+              Record Supplier Payment
+            </h3>
+            <p className="mb-3 text-sm text-gray-500">
+              Enter one consolidated payment. It will be allocated to the oldest
+              pending purchase bills first. Any excess will remain as supplier
+              advance.
+            </p>
+
+            {(appliedFrom || appliedTo) && (
+              <div className="mb-3 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+                Clear the date filter before recording a payment so all
+                outstanding bills are available for reconciliation and FIFO
+                allocation.
+              </div>
+            )}
+
+            {supplierPaymentMessage && (
+              <div className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-700">
+                {supplierPaymentMessage}
+              </div>
+            )}
+            {supplierPaymentError && (
+              <div className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                {supplierPaymentError}
+              </div>
+            )}
+
+            <form onSubmit={handleSupplierPayment} className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Amount *
+                  </label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    placeholder="Enter amount"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Payment Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={paymentDate}
+                    onChange={(e) => setPaymentDate(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Payment Method *
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  >
+                    {["CASH", "UPI", "CARD", "BANK", "CHEQUE", "OTHER"].map(
+                      (method) => (
+                        <option key={method} value={method}>
+                          {method}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Reference No.
+                  </label>
+                  <input
+                    value={paymentReference}
+                    onChange={(e) => setPaymentReference(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    Notes
+                  </label>
+                  <input
+                    value={paymentNotes}
+                    onChange={(e) => setPaymentNotes(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={
+                  savingSupplierPayment ||
+                  loadingPurchases ||
+                  Boolean(appliedFrom || appliedTo)
+                }
+                className="rounded-lg bg-[#8B1E1E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#701717] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {savingSupplierPayment
+                  ? "Recording Payment..."
+                  : "Record Supplier Payment"}
+              </button>
+            </form>
           </div>
 
           {loadingPurchases ? (
